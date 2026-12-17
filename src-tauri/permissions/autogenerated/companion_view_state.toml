@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-companion-view-state"
+description = "Enables the companion_view_state command without any pre-configured scope."
+commands.allow = ["companion_view_state"]
+
+[[permission]]
+identifier = "deny-companion-view-state"
+description = "Denies the companion_view_state command without any pre-configured scope."
+commands.deny = ["companion_view_state"]

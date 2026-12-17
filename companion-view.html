@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Companion · visão</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/companion-view.ts" defer></script>
+  </head>
+  <body class="dialog cview">
+    <main>
+      <p class="info">
+        O mesmo que o Companion mostra no celular, direto do deck: estoque, sessão, time e lives de cada conta. Não
+        precisa de celular pareado e atualiza a cada 2 segundos.
+      </p>
+      <p id="empty" class="info" hidden></p>
+      <div id="accounts" class="cv-list"></div>
+    </main>
+  </body>
+</html>

@@ -25,6 +25,7 @@
   font: 13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", sans-serif;
   color: var(--text);
   background: var(--back);
+  color-scheme: dark;
 }
 
 * {
@@ -99,12 +100,31 @@ button svg {
   border-bottom: 1px solid var(--border);
 }
 
-#top > button,
+#top :where(.top-mid, .top-end) > button,
 #top .group > button {
   height: 30px;
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+/* Em janela estreita o miolo é que corta; "Mais opções" e a tela cheia ficam sempre à vista. */
+.top-mid,
+.top-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.top-mid {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.top-end {
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .brand {
@@ -1624,4 +1644,274 @@ body.companion .phones button {
 body.companion .phones li.empty {
   display: block;
   color: var(--faint);
+}
+
+/* Visão do Companion dentro do deck (companion-view.html). */
+body.cview main {
+  gap: 12px;
+}
+
+body.cview .cv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+body.cview .cv-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--back);
+}
+
+body.cview .cv-card.problem {
+  border-color: var(--warn-line);
+}
+
+body.cview .cv-card.off {
+  opacity: 0.75;
+}
+
+body.cview .cv-head,
+body.cview .cv-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body.cview .cv-line1 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+body.cview .cv-name {
+  font-weight: 600;
+}
+
+body.cview .cv-nick,
+body.cview .cv-sub {
+  color: var(--faint);
+}
+
+body.cview .cv-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  align-self: center;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+body.cview .cv-dot.ok {
+  background: var(--ok);
+}
+
+body.cview .cv-dot.warn {
+  background: var(--warn);
+}
+
+body.cview .cv-dot.danger {
+  background: #e5645a;
+}
+
+body.cview .cv-state.ok {
+  color: var(--ok-text);
+}
+
+body.cview .cv-state.warn {
+  color: var(--warn-text);
+}
+
+body.cview .cv-state.danger {
+  color: #f08a82;
+}
+
+body.cview .cv-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+body.cview .cv-level .cv-bar {
+  flex: 1;
+}
+
+body.cview .num {
+  font-variant-numeric: tabular-nums;
+}
+
+body.cview .cv-bar {
+  height: 6px;
+  min-width: 40px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--chip);
+}
+
+body.cview .cv-bar i {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+
+body.cview .cv-bar i.meio {
+  background: var(--warn);
+}
+
+body.cview .cv-bar i.baixo {
+  background: #e5645a;
+}
+
+body.cview .cv-metrics,
+body.cview .cv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 6px;
+}
+
+body.cview .cv-metrics > div,
+body.cview .cv-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--pane);
+}
+
+body.cview .cv-metrics span,
+body.cview .cv-grid span {
+  color: var(--faint);
+  font-size: 11px;
+}
+
+body.cview .cv-metrics b,
+body.cview .cv-grid b {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+body.cview .cv-grid b.good {
+  color: var(--ok-text);
+}
+
+body.cview .cv-grid b.bad {
+  color: #f08a82;
+}
+
+body.cview .cv-block h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+body.cview .cv-block h3 small {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--faint);
+}
+
+body.cview .cv-block h3 small.ok {
+  color: var(--ok-text);
+}
+
+body.cview .cv-block h3 small.warn {
+  color: var(--warn-text);
+}
+
+body.cview .cv-stock {
+  padding: 10px;
+  border: 1px solid var(--accent-bg);
+  border-radius: 8px;
+  background: var(--accent-bg);
+}
+
+body.cview .cv-stock .cv-grid > div {
+  background: var(--back);
+}
+
+body.cview .cv-stock .cv-grid b {
+  font-size: 18px;
+  color: var(--accent-text);
+}
+
+body.cview .cv-team {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+body.cview .cv-poke {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--pane);
+}
+
+body.cview .cv-poke.ativo {
+  border-color: var(--ok-line);
+}
+
+body.cview .cv-poke .cv-bar,
+body.cview .cv-poke .cv-poke-hp {
+  grid-column: 1 / -1;
+}
+
+body.cview .cv-poke-nome .sh {
+  margin-right: 4px;
+  color: var(--accent);
+}
+
+body.cview .cv-poke-nome .campo {
+  margin-left: 6px;
+  color: var(--ok-text);
+  font-size: 11px;
+}
+
+body.cview .cv-poke-nv,
+body.cview .cv-poke-hp,
+body.cview .cv-lives,
+body.cview .cv-running,
+body.cview .cv-empty {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+body.cview .cv-empty {
+  margin: 0;
+}
+
+/* Selects: no Linux o tema do sistema (GTK) pintava a caixa de branco e ignorava as cores do deck, o que deixava o
+   texto ilegível. Sem a aparência nativa elas seguem o CSS em qualquer sistema; a seta é desenhada aqui. */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  color-scheme: dark;
+  padding-right: 24px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c4c9d2' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 8px center !important;
+}
+
+select option {
+  color: var(--text);
+  background: var(--bar);
 }

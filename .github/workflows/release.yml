@@ -19,9 +19,19 @@ jobs:
           - os: windows-latest
             rust-targets: x86_64-pc-windows-msvc
             args: --bundles nsis
+          # 22.04: o AppImage herda a glibc do runner, e o 22.04 já tem o libwebkit2gtk-4.1.
+          - os: ubuntu-22.04
+            rust-targets: x86_64-unknown-linux-gnu
+            args: --bundles deb,appimage
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Dependências do Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf build-essential libssl-dev
 
       - uses: actions/setup-node@v4
         with:
@@ -69,7 +79,8 @@ jobs:
           releaseBody: |
             **macOS** 14 ou mais novo (Apple Silicon e Intel): baixe o `.dmg`.
             **Windows** 10 ou 11: baixe o `_x64-setup.exe`.
-            Nenhum dos dois é assinado: na primeira vez, veja "Instalar" no README.
+            **Linux** x86_64 (com WebKitGTK 4.1, por exemplo Ubuntu 22.04+): baixe o `.deb` ou o `.AppImage`. Compilado no CI, sem teste de execução.
+            Nenhum deles é assinado: na primeira vez, veja "Instalar" no README.
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}

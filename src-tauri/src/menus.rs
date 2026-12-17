@@ -227,6 +227,8 @@ pub fn ultra_menu(app: AppHandle, window: Window, x: f64, y: f64) -> Result<(), 
             &[
                 &item(&app, "deck:ultra", if ultra { "Desligar o ULTRA" } else { "Ligar o ULTRA (em todas as contas)" }, true, None)?,
                 &PredefinedMenuItem::separator(&app)?,
+                &item(&app, "deck:companion-view", "Visão do Companion…", true, None)?,
+                &PredefinedMenuItem::separator(&app)?,
                 &CheckMenuItem::with_id(&app, "deck:motion", "Menos animações", true, reduce, None::<&str>)?,
             ],
         )
@@ -378,6 +380,7 @@ pub fn dispatch(app: &AppHandle, action: &str) {
         (Some("deck"), Some("fullscreen")) => toggle_fullscreen(app),
         (Some("deck"), Some("lives")) => crate::central::open(app, None),
         (Some("deck"), Some("companion")) => crate::companion::open(app),
+        (Some("deck"), Some("companion-view")) => crate::companion::open_view(app),
         (Some("deck"), Some("focus")) => {
             let index = rest.and_then(|r| r.parse::<usize>().ok()).and_then(|n| n.checked_sub(1));
             let id = index.and_then(|i| deck.read(|c| c.accounts.get(i).map(|a| a.id)));

@@ -1,10 +1,15 @@
 //! A RAM do deck separada em jogo · lives · navegador, como na barra de baixo do original. É a
 //! "memória" do Monitor de Atividade (phys_footprint) de cada processo do WebKit que o deck abriu.
 
+#[cfg(any(target_os = "macos", windows))]
 use crate::accounts;
 use serde::Serialize;
-use std::{collections::HashSet, time::Duration};
-use tauri::{AppHandle, Emitter, Manager};
+#[cfg(any(target_os = "macos", windows))]
+use std::collections::HashSet;
+use std::time::Duration;
+#[cfg(any(target_os = "macos", windows))]
+use tauri::Manager;
+use tauri::{AppHandle, Emitter};
 
 const EVERY: Duration = Duration::from_secs(3);
 
@@ -84,6 +89,56 @@ async fn measure(app: &AppHandle) -> Memory {
             Some(r) if r != me => memory.game += process.memory(),
             Some(_) => memory.other += process.memory(),
             None => {}
+        }
+    }
+    memory
+}
+
+/// No Linux o WebKitGTK não diz qual processo é de qual página: as páginas (`WebKitWebProcess`) entram no
+/// jogo, e o resto (o deck e os processos de rede e GPU) no navegador. As lives ficam em zero. É a
+/// memória residente (`VmRSS`) de cada processo descendente do deck, lida do `/proc`.
+#[cfg(target_os = "linux")]
+async fn measure(_app: &AppHandle) -> Memory {
+    tauri::async_runtime::spawn_blocking(linux_memory).await.unwrap_or_default()
+}
+
+#[cfg(target_os = "linux")]
+fn linux_memory() -> Memory {
+    use std::collections::HashMap;
+    let me = std::process::id();
+    // (pai, nome, KiB residentes) de cada processo.
+    let mut processes: HashMap<u32, (u32, String, u64)> = HashMap::new();
+    let Ok(entries) = std::fs::read_dir("/proc") else { return Memory::default() };
+    for entry in entries.flatten() {
+        let Some(pid) = entry.file_name().to_str().and_then(|n| n.parse::<u32>().ok()) else { continue };
+        let Ok(status) = std::fs::read_to_string(entry.path().join("status")) else { continue };
+        let field = |key: &str| status.lines().find_map(|l| l.strip_prefix(key)).map(str::trim);
+        let parent = field("PPid:").and_then(|p| p.parse().ok()).unwrap_or(0);
+        let kib = field("VmRSS:").and_then(|v| v.split_whitespace().next()).and_then(|v| v.parse().ok()).unwrap_or(0);
+        processes.insert(pid, (parent, field("Name:").unwrap_or_default().to_owned(), kib));
+    }
+    let descends = |pid: u32| {
+        let mut current = pid;
+        for _ in 0..16 {
+            match processes.get(&current) {
+                Some(&(parent, ..)) if parent == me => return true,
+                Some(&(parent, ..)) if parent > 1 => current = parent,
+                _ => return false,
+            }
+        }
+        false
+    };
+    let mut memory = Memory::default();
+    for (&pid, (_, name, kib)) in &processes {
+        if pid == me {
+            memory.other += kib * 1024;
+        } else if descends(pid) {
+            // O nome do processo tem no máximo 15 letras.
+            if name.starts_with("WebKitWebProces") {
+                memory.game += kib * 1024;
+            } else {
+                memory.other += kib * 1024;
+            }
         }
     }
     memory

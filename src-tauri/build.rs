@@ -30,6 +30,7 @@ fn main() {
         "account_event",
         "companion_state",
         "companion_action",
+        "companion_view_state",
         "hunt_wishlist",
         "rotom_storage_get",
         "rotom_storage_set",

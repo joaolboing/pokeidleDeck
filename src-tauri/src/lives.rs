@@ -21,12 +21,15 @@ use std::{
 };
 use tauri::{
     utils::config::BackgroundThrottlingPolicy, webview::PageLoadEvent, AppHandle, Emitter,
-    LogicalPosition, LogicalSize, Manager, Rect, WebviewBuilder, WebviewUrl, WindowBuilder,
+    LogicalPosition, LogicalSize, Manager, WebviewBuilder, WebviewUrl, WindowBuilder,
     WindowEvent,
 };
 use uuid::Uuid;
 
 const VISIBLE_JS: &str = include_str!("../scripts/visible.js");
+/// Os pontos só pedem o vídeo tocando, não a resolução: o player da Twitch começa na menor qualidade, que
+/// custa bem menos para decodificar com várias contas e lives abertas.
+const TWITCH_LOW_QUALITY_JS: &str = "try { if (location.hostname === 'player.twitch.tv') localStorage.setItem('video-quality', '{\"default\":\"160p30\"}'); } catch (e) {}";
 const MUTE_JS: &str = "addEventListener('play', (e) => { if (e.target instanceof HTMLMediaElement) e.target.muted = true; }, true);";
 
 /// Clica a confirmação de conteúdo adulto da Twitch, dá play se pausou e diz se o vídeo anda.
@@ -150,6 +153,7 @@ pub fn open(app: &AppHandle, id: Uuid) {
     // macOS: fora da tela e sem barra de título (o macOS puxa de volta janela com barra que sai da tela);
     // oculta, o WebKit pararia os players. Windows: só oculta, que o WebView2 segue tocando com os
     // argumentos do navegador, e a janela fora da tela ou sem barra fica branca.
+    // Linux: também só oculta. O WebKitGTK pode pausar os players de uma janela oculta (sem teste de execução).
     #[cfg(target_os = "macos")]
     let builder = {
         let (x, y) = parked_position(app);
@@ -190,6 +194,7 @@ pub fn open(app: &AppHandle, id: Uuid) {
             builder
                 .initialization_script(VISIBLE_JS)
                 .initialization_script(MUTE_JS)
+                .initialization_script(TWITCH_LOW_QUALITY_JS)
                 .initialization_script(automation::MOTION_JS.replace("__DECK_REDUCE_MOTION__", "true"))
         } else {
             builder
@@ -298,15 +303,9 @@ fn layout(app: &AppHandle, id: Uuid) {
     let size = size.to_logical::<f64>(scale);
     let inset = deck::titlebar_inset(&window);
     if let Some(ui) = app.get_webview(&ui_label(id)) {
-        let _ = ui.set_bounds(Rect {
-            position: LogicalPosition::new(0.0, inset).into(),
-            size: LogicalSize::new(size.width, size.height - inset).into(),
-        });
+        deck::place(&ui, inset, 0.0, inset, size.width, size.height - inset);
     }
-    let content = Rect {
-        position: LogicalPosition::new(0.0, inset + TAB_BAR).into(),
-        size: LogicalSize::new(size.width, (size.height - inset - TAB_BAR).max(0.0)).into(),
-    };
+    let content = (0.0, inset + TAB_BAR, size.width, (size.height - inset - TAB_BAR).max(0.0));
     // O que mostrar sai do estado com o lock; as chamadas ao WebView2 vêm depois, sem ele (no Windows elas
     // processam mensagens no meio e podem voltar aqui por dentro).
     let (slots, chats) = {
@@ -326,7 +325,7 @@ fn layout(app: &AppHandle, id: Uuid) {
     };
     for (label, visible) in &slots {
         let Some(webview) = app.get_webview(label) else { continue };
-        let _ = webview.set_bounds(content);
+        deck::place(&webview, inset, content.0, content.1, content.2, content.3);
         let _ = if *visible { webview.show() } else { webview.hide() };
     }
     if !chats.is_empty() {
@@ -334,10 +333,7 @@ fn layout(app: &AppHandle, id: Uuid) {
         let width = size.width / chats.len() as f64;
         for (index, (label, site)) in chats.iter().enumerate() {
             let Some(webview) = app.get_webview(label) else { continue };
-            let _ = webview.set_bounds(Rect {
-                position: LogicalPosition::new(index as f64 * width, inset + TAB_BAR).into(),
-                size: LogicalSize::new(width, height).into(),
-            });
+            deck::place(&webview, inset, index as f64 * width, inset + TAB_BAR, width, height);
             // A Kick só mostra o botão dos pontos com a página larga (desktop): o zoom encolhe a página
             // para ela caber na coluna com esse layout.
             if *site == Site::Kick {

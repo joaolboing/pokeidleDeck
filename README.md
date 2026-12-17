@@ -6,14 +6,15 @@
 
 **Até 4 contas do [PokeIdle](https://pokeidle.io) numa janela só, com recompra e lives no automático.**
 
-Multiplataforma: macOS e Windows.
+Multiplataforma: macOS, Windows e Linux.
 
 [![Baixar](https://img.shields.io/github/v/release/darlanhms/pokeidleDeck?label=baixar&color=f0a63a)](https://github.com/darlanhms/pokeidleDeck/releases/latest)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-2a2e37?logo=apple)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-2a2e37?logo=windows)
+![Linux x86_64](https://img.shields.io/badge/Linux-x86__64-2a2e37?logo=linux&logoColor=white)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-2a2e37)](LICENSE)
 
-[macOS](#instalar-no-macos) · [Windows](#instalar-no-windows) · [O que faz](#o-que-ele-faz) · [Extensões](#extensões) · [Companion](#companion-no-celular) · [Assistente de IA](#assistente-de-ia-pokeidle-mcp) · [Primeiros passos](#primeiros-passos) · [Sempre gratuito](#sempre-gratuito)
+[macOS](#instalar-no-macos) · [Windows](#instalar-no-windows) · [Linux](#instalar-no-linux) · [O que faz](#o-que-ele-faz) · [Extensões](#extensões) · [Companion](#companion-no-celular) · [Assistente de IA](#assistente-de-ia-pokeidle-mcp) · [Primeiros passos](#primeiros-passos) · [Sempre gratuito](#sempre-gratuito)
 
 </div>
 
@@ -24,12 +25,12 @@ Multiplataforma: macOS e Windows.
 
 ---
 
-Um app multiplataforma (macOS e Windows) que joga o [PokeIdle](https://pokeidle.io) em até 4 contas ao mesmo tempo,
+Um app multiplataforma (macOS, Windows e Linux) que joga o [PokeIdle](https://pokeidle.io) em até 4 contas ao mesmo tempo,
 numa janela só, e cuida sozinho do que é repetitivo: comprar itens, e assistir às lives da Twitch e da Kick para
 ganhar o bônus do jogo.
 
-É o mesmo app nos dois sistemas, com as mesmas funções; cada um usa o navegador embutido do próprio sistema (WebKit no
-macOS, WebView2/Edge no Windows). Nasceu como a versão para Mac do
+É o mesmo app nos três sistemas; cada um usa o navegador embutido do próprio sistema (WebKit no macOS, WebView2/Edge
+no Windows, WebKitGTK no Linux). O Linux tem limitações, listadas em [Instalar no Linux](#instalar-no-linux). Nasceu como a versão para Mac do
 [PokeIdleMulti](https://github.com/artbruno35/PokeIdleMulti), que é só para Windows.
 
 ## O que ele faz
@@ -177,7 +178,7 @@ A ponte só existe se o arquivo `mcp-bridge.json` estiver na pasta de dados do d
 
 Para desligar, desmarque a opção na extensão (ou desinstale a extensão) e apague o arquivo `mcp-bridge.json` da pasta
 de dados do deck: `~/Library/Application Support/com.darlanhermes.pokeidle-deck` no macOS,
-`%APPDATA%\com.darlanhermes.pokeidle-deck` no Windows. Ao reabrir, o deck volta a não abrir nenhuma porta.
+`%APPDATA%\com.darlanhermes.pokeidle-deck` no Windows, `~/.local/share/com.darlanhermes.pokeidle-deck` no Linux. Ao reabrir, o deck volta a não abrir nenhuma porta.
 
 ## Instalar no macOS
 
@@ -235,6 +236,39 @@ volta sem reinstalar o Windows.
    avisos "Entrar na Twitch" e "Entrar na Kick". No Windows o login da Twitch abre numa janela à parte, que fecha
    sozinha quando você entra. Vincule também a Twitch e a Kick dentro do jogo, senão os pontos não viram bônus.
 
+## Instalar no Linux
+
+Precisa de uma distribuição de 64 bits (x86_64) com o **WebKitGTK 4.1** (`libwebkit2gtk-4.1`): Ubuntu 22.04 ou mais
+novo, Debian 12, Fedora 38 e equivalentes.
+
+1. Baixe do último lançamento, na página de [Releases](https://github.com/darlanhms/pokeidleDeck/releases), o
+   `PokeIdle Deck_<versão>_amd64.deb` (Debian, Ubuntu e derivados) ou o `PokeIdle Deck_<versão>_amd64.AppImage`
+   (as outras distribuições).
+2. `.deb`: `sudo apt install ./PokeIdle*.deb`. O `apt` traz o WebKitGTK e o GTK junto.
+3. `.AppImage`: `chmod +x PokeIdle*.AppImage` e abra o arquivo. Instale antes o `libwebkit2gtk-4.1` da sua
+   distribuição, se ainda não tiver.
+
+Os pacotes não são assinados.
+
+### O que muda no Linux
+
+> [!WARNING]
+> A versão do Linux sai do CI, **compilada mas sem teste de execução**: ninguém abriu o app nessa build antes do
+> lançamento. Se algo não funcionar, abra uma [issue](https://github.com/darlanhms/pokeidleDeck/issues) com a
+> distribuição, a versão do WebKitGTK e o que o terminal mostrou ao abrir o deck por ele.
+
+- **Contas, recompra, automações, extensões, Companion e ponte do MCP:** os mesmos do macOS e do Windows.
+- **Lives da Twitch e da Kick escondidas: não suportado.** O WebKitGTK pode pausar o player de uma janela oculta, e
+  o deck não tem como evitar isso no Linux. Para pontos, mostre a janela de lives (**Mostrar as lives**) e deixe-a
+  aberta. O bloqueio de anúncios das lives também não existe no Linux.
+- **Kick no deck** (a página extra de pontos da Kick) e os **autotestes** (`DECK_SELFTEST`): só no macOS.
+- A barra de **memória** separa só as páginas (jogo) do resto; as lives aparecem em zero.
+- O login da Twitch pode ser recusado pelo antirrobô deles ("navegador sem suporte"), como já acontece em outros
+  navegadores embutidos; no Windows o deck contorna isso, no Linux ainda não.
+
+Para compilar no Linux, instale os pacotes `libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev
+librsvg2-dev patchelf build-essential libssl-dev` (nomes do Debian/Ubuntu).
+
 ## Sempre gratuito
 
 O PokeIdle Deck é e vai continuar **gratuito**, sem versão paga, anúncio ou função bloqueada. O código é aberto,
@@ -284,7 +318,8 @@ A produção sobe sozinha com a tag de versão (abaixo), depois que o deck foi g
 atendem todo mundo que usa o deck, então só suba a tag com a mudança testada em staging.
 
 Para lançar uma versão, suba uma tag `v*`. O GitHub Actions (`.github/workflows/release.yml`) roda os testes,
-gera o `.dmg` universal do macOS e o instalador `.exe` do Windows, publica os dois no Release e, por último,
+gera o `.dmg` universal do macOS, o instalador `.exe` do Windows e o `.deb` e o `.AppImage` do Linux, publica todos
+no Release e, por último,
 publica a PWA e o relay do Companion na Cloudflare (precisa dos segredos `CLOUDFLARE_API_TOKEN` e
 `CLOUDFLARE_ACCOUNT_ID` no repositório):
 

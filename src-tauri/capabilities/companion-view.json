@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "companion-view",
+  "description": "A visão do companion dentro do deck: o estado de cada conta, sem celular",
+  "windows": ["companion-view"],
+  "permissions": ["core:default", "allow-companion-view-state"]
+}

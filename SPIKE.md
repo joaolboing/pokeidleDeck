@@ -64,3 +64,36 @@ webview filha oculta dentro da janela principal.
 - APIs privadas usadas: `_close`, `_setPageMuted:`, `_setWindowOcclusionDetectionEnabled:`,
   `_pageVisibilityBasedProcessSuppressionEnabled`, `_hiddenPageDOMTimerThrottling*`. Tudo checado com
   `respondsToSelector:` antes. Impede App Store, não impede distribuição direta.
+
+# Linux (WebKitGTK 4.1, `webkitgtk.rs`)
+
+Porte feito com o `webview2.rs` de molde de interface e o `webkit.rs` de referência de comportamento. Tauri 2.11.6 /
+wry 0.55.1 / webkit2gtk-rs 2.0.2, lib de sistema `libwebkit2gtk-4.1` 2.52.
+
+**Validado:** `cargo check`, `cargo test` e `cargo build`. Um teste de fumaça com `cargo run` (pasta de dados temporária,
+20 s) abriu o deck, criou a pasta `WebKitGTK/<uuid>` da 1ª conta e rodou sem pânico. **Não validado:** `call_async`,
+cookies, mudo, lives e a barra de memória em execução; o CI só compila.
+
+| Item | Como no Linux |
+|---|---|
+| Contas isoladas | `data_directory` por conta (`<dados>/WebKitGTK/<uuid>`); o wry cria um `WebsiteDataManager` por pasta |
+| Sem `store` | `incognito(true)` (contexto efêmero) |
+| JS com Promise | `webkit_web_view_call_async_javascript_function` (WebKitGTK ≥ 2.40), no mundo da página |
+| Cookies (HttpOnly) | `CookieManager::cookies` por endereço (`https://<domínio>/` e `https://www.<domínio>/`), filtrados pelo domínio |
+| Mudo | `webkit_web_view_set_is_muted` |
+| Autoplay | o wry já libera (`AutoplayPolicy::Allow`) |
+| Apagar conta | `wipe_data_store` recusa (os dados saem no início seguinte); `remove_data_store` apaga só a pasta do UUID e recusa com página da conta viva |
+| Fechar página | o wry destrói o widget no `Drop`; `close_page` não faz nada |
+| Processo da página | sem API: `web_process` devolve `None`; a barra de memória soma o `VmRSS` dos descendentes pelo `/proc` |
+| Bloqueio de anúncios | não implementado (`compile_block_list` só registra) |
+| Identificação do navegador | a do WebKitGTK, sem troca; sem tratamento da recusa de login da Twitch |
+
+## Lacunas conhecidas
+
+- **Lives escondidas:** a janela de lives fica oculta como no Windows, mas o WebKitGTK não tem as preferências
+  privadas do macOS (`_hiddenPageDOMTimerThrottlingEnabled` etc.), então o player pode pausar. Tratado como não suportado.
+- **Kick no deck e autotestes:** continuam só do macOS (`kick_stub.rs`, `selftest_stub.rs`).
+- **`open_login`:** não existe. O Windows precisa dele por causa do WebView2; no Linux a aba de entrar da janela de lives
+  faz o papel, como no macOS.
+- **`DECK_DEBUG_PORT`:** só vale no Windows. No WebKitGTK o inspetor remoto é `WEBKIT_INSPECTOR_SERVER`, por processo.
+- **X11 e Wayland:** nenhum dos dois foi testado.

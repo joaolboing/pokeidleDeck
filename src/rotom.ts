@@ -78,7 +78,16 @@ async function start() {
   host.chrome = Object.assign(host.chrome ?? {}, extension);
 
   const inline = (file: string) => (cockpit.scripts[file] ?? "").replace(/<\/script/gi, "<\\/script");
-  const html = cockpit.html.replace(/<script src="([^"]+)"><\/script>/g, (tag, file: string) =>
+  // Os selects: sem a aparência nativa o tema escuro do sistema (GTK) não pinta a caixa e a lista de branco
+  // por cima das cores do cockpit. A seta é desenhada aqui; as cores são as do próprio cockpit.
+  const fix = `<style>
+    :root { color-scheme: dark; }
+    select { -webkit-appearance: none !important; appearance: none !important; padding-right: 24px !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c4c9d2' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+      background-repeat: no-repeat !important; background-position: right 8px center !important; }
+    select option { background: var(--vao, #1f2229); color: var(--sobre-mad, #e6e8ec); }
+  </style>`;
+  const html = cockpit.html.replace("</head>", () => `${fix}</head>`).replace(/<script src="([^"]+)"><\/script>/g, (tag, file: string) =>
     file in cockpit.scripts ? `<script>${inline(file)}</script>` : tag,
   );
   document.open();

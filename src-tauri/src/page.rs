@@ -1,4 +1,4 @@
-/// Como uma página de conta é criada: o motor (WebKit no macOS, WebView2 no Windows) traduz isso.
+/// Como uma página de conta é criada: o motor (WebKit no macOS, WebView2 no Windows, WebKitGTK no Linux) traduz isso.
 #[derive(Clone, Copy, Default)]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub struct Page {
@@ -11,7 +11,8 @@ pub struct Page {
 }
 
 /// Anúncios e rastreadores das lives (a mesma lista do original). Vídeo, Kick, Twitch e o Cloudflare
-/// (anti-robô) passam.
+/// (anti-robô) passam. No Linux o bloqueio não entra.
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 pub const BLOCKED: [&str; 29] = [
     "googlesyndication.com", "doubleclick.net", "googleadservices.com", "adtrafficquality.google",
     "imasdk.googleapis.com", "openx.net", "openxcdn.net", "criteo.com", "criteo.net", "dnacdn.net",

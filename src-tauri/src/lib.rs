@@ -1,5 +1,5 @@
-#[cfg(not(any(target_os = "macos", windows)))]
-compile_error!("O PokeIdle Deck roda no macOS 14+ e no Windows 10/11.");
+#[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
+compile_error!("O PokeIdle Deck roda no macOS 14+, no Windows 10/11 e no Linux (WebKitGTK 4.1).");
 
 mod accounts;
 mod automation;
@@ -34,6 +34,9 @@ mod selftest;
 mod webkit;
 #[cfg(windows)]
 #[path = "webview2.rs"]
+mod webkit;
+#[cfg(target_os = "linux")]
+#[path = "webkitgtk.rs"]
 mod webkit;
 
 use tauri::Manager;
@@ -104,6 +107,7 @@ pub fn run() {
             companion::account_event,
             companion::companion_state,
             companion::companion_action,
+            companion::companion_view_state,
             prompt::prompt_info,
             prompt::prompt_fit,
             prompt::prompt_submit,

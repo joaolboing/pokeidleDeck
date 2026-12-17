@@ -444,6 +444,10 @@ async fn state_loop(app: AppHandle) {
     let mut tick = tokio::time::interval(STATE_EVERY);
     loop {
         tick.tick().await;
+        // `companion::load` roda antes de `deck::setup`: o primeiro tick pode chegar sem o Deck registrado ainda.
+        if app.try_state::<Deck>().is_none() {
+            continue;
+        }
         watch_connections(&app);
         let companion = app.state::<Companion>();
         if companion.with(|i| i.peers.is_empty() && i.last_state.is_some()) {
@@ -688,6 +692,32 @@ pub fn open(app: &AppHandle) {
             Err(err) => eprintln!("[companion] não abriu a janela: {err}"),
         }
     });
+}
+
+const VIEW_WINDOW: &str = "companion-view";
+
+/// A visão do companion no próprio deck: o mesmo estado por conta que vai para o celular, sem relay nem pareamento.
+pub fn open_view(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(VIEW_WINDOW) {
+        let _ = window.set_focus();
+        return;
+    }
+    deck::off_main(app, move |app| {
+        let result = WebviewWindowBuilder::new(app, VIEW_WINDOW, WebviewUrl::App("companion-view.html".into()))
+            .title("Companion · visão")
+            .inner_size(560.0, 720.0)
+            .min_inner_size(380.0, 420.0)
+            .center()
+            .build();
+        if let Err(err) = result {
+            eprintln!("[companion] não abriu a visão: {err}");
+        }
+    });
+}
+
+#[tauri::command]
+pub fn companion_view_state(app: AppHandle) -> serde_json::Value {
+    accounts_state(&app)
 }
 
 #[derive(Serialize)]

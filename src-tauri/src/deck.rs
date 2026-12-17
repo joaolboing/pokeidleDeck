@@ -13,7 +13,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 use tauri::{
-    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Rect, WebviewBuilder, WebviewUrl,
+    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewBuilder, WebviewUrl,
     Window, WindowBuilder, WindowEvent,
 };
 use uuid::Uuid;
@@ -163,7 +163,8 @@ pub fn off_main(app: &AppHandle, f: impl FnOnce(&AppHandle) + Send + 'static) {
 
 /// Para o que cria a página de uma conta ou das lives a partir de um evento (menu, IPC). Windows: fora da main
 /// thread, como `off_main` (criar dentro do evento trava o WebView2). macOS: na main thread, depois do evento,
-/// como `later` (o WKWebView só nasce na main thread, e fora dela `webkit::prepare` derruba o app).
+/// como `later` (o WKWebView só nasce na main thread, e fora dela `webkit::prepare` derruba o app). Linux: também
+/// `later` (o GTK só aceita a webview na main thread).
 pub fn create_pages(app: &AppHandle, f: impl FnOnce(&AppHandle) + Send + 'static) {
     #[cfg(windows)]
     off_main(app, f);
@@ -286,10 +287,31 @@ pub fn titlebar_inset(window: &Window) -> f64 {
             (content.frame().size.height - ns_window.contentLayoutRect().size.height).max(0.0)
         })
     }
-    #[cfg(not(target_os = "macos"))]
+    // No Linux é a barra de menus do GTK, no topo do `inner_size`.
+    #[cfg(target_os = "linux")]
+    {
+        crate::webkit::menu_height(window)
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     {
         let _ = window;
         0.0
+    }
+}
+
+/// Põe a webview no retângulo (x, y, largura, altura), com `y` contado da janela inteira, como o macOS e o
+/// Windows o recebem: o `inset` já vem somado. No Linux o `set_bounds` do wry não faz nada, então o
+/// retângulo vai para o overlay da janela, que começa abaixo da barra de menus (sem o `inset`).
+pub fn place(webview: &tauri::Webview, inset: f64, x: f64, y: f64, w: f64, h: f64) {
+    #[cfg(target_os = "linux")]
+    crate::webkit::place(webview, x, y - inset, w, h);
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = inset;
+        let _ = webview.set_bounds(tauri::Rect {
+            position: LogicalPosition::new(x, y).into(),
+            size: LogicalSize::new(w, h).into(),
+        });
     }
 }
 
@@ -355,23 +377,20 @@ pub fn view(app: &AppHandle) -> Option<DeckView> {
 pub fn refresh(app: &AppHandle) {
     let Some(window) = main_window(app) else { return };
     let deck = app.state::<Deck>();
+    // No Linux a barra de menus ocupa o topo do conteúdo: ela tem de existir antes de medir o inset.
+    #[cfg(target_os = "linux")]
+    crate::menus::sync_app_menu(app);
     *deck.inset.lock().unwrap() = titlebar_inset(&window);
     let Some(view) = view(app) else { return };
     let inset = deck.inset();
     if let Some(webview) = app.get_webview("deck") {
-        let _ = webview.set_bounds(Rect {
-            position: LogicalPosition::new(0.0, inset).into(),
-            size: LogicalSize::new(view.width, view.height).into(),
-        });
+        place(&webview, inset, 0.0, inset, view.width, view.height);
     }
     for pane in &view.panes {
         let Some(webview) = app.get_webview(&accounts::label(&pane.id)) else { continue };
         match pane.rect {
             Some(r) if !pane.off => {
-                let _ = webview.set_bounds(Rect {
-                    position: LogicalPosition::new(r.x, inset + r.y + HEADER).into(),
-                    size: LogicalSize::new(r.w, (r.h - HEADER).max(0.0)).into(),
-                });
+                place(&webview, inset, r.x, inset + r.y + HEADER, r.w, (r.h - HEADER).max(0.0));
                 let _ = webview.show();
             }
             _ => {

@@ -239,16 +239,22 @@ pub fn update_later(app: &AppHandle) {
     });
 }
 
+/// Assíncrono de propósito: um comando síncrono roda na thread principal, e a busca (até 10 s por endereço)
+/// congelaria o deck inteiro enquanto espera a rede.
 #[tauri::command]
-pub fn hunt_wishlist() -> Result<serde_json::Value, String> {
-    let mut last = String::new();
-    for url in WISHLIST_URLS {
-        match agent().get(url).timeout(Duration::from_secs(10)).call() {
-            Ok(response) => return response.into_json().map_err(|e| e.to_string()),
-            Err(err) => last = err.to_string(),
+pub async fn hunt_wishlist() -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let mut last = String::new();
+        for url in WISHLIST_URLS {
+            match agent().get(url).timeout(Duration::from_secs(10)).call() {
+                Ok(response) => return response.into_json().map_err(|e| e.to_string()),
+                Err(err) => last = err.to_string(),
+            }
         }
-    }
-    Err(last)
+        Err(last)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[cfg(test)]
